@@ -2,63 +2,53 @@ name: Go
 
 on:
   push:
-    branches: [ '**' ]
+    branches: [ main ]
   pull_request:
-    branches: [ '**' ]
+    branches: [ main ]
 
 jobs:
   test:
     runs-on: ubuntu-latest
     env:
       HOST: localhost
-      PORT: 5432
+      PORT: "5432"
       USER: root
       PASSWORD: root
       DBNAME: root
     strategy:
+      fail-fast: false
       matrix:
-        go_version: ['1.18', '1.19','1.20']
+        go_version: ['1.23', '1.24']
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Set up Go
-      uses: actions/setup-go@v5
-      with:
-        go-version: ${{ matrix.go_version }}
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go_version }}
+          cache: true
 
-    - name: Create-DB
-      run: docker compose up -d
+      - name: Create DB
+        run: docker compose up -d --wait
 
-    - name: Aguardar Postgres
-      run: timeout 60 bash -c 'until nc -z localhost 5432; do sleep 1; done'
+      - name: Test
+        run: go test -v ./...
 
-    - name: Test
-      run: go test -v main_test.go
-
-    - name: Logs do Postgres
-      if: failure()
-      run: docker compose logs
+      - name: Logs do Postgres
+        if: failure()
+        run: docker compose logs
 
   build:
     needs: test
     runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        go_version: ['1.18', '1.19','1.20']
-
-
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Set up Go
-      uses: actions/setup-go@v5
-      with:
-        go-version: ${{matrix.go_version}}
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
 
-    - name: Build
-      run: go build -v main.go
-
-  #docker:
-   # needs: build
-    #uses: ./.github/workflows/docker.yml
+      - name: Build
+        run: go build -v -o /dev/null .
