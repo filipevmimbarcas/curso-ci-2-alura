@@ -28,4 +28,4 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
-          tags: filipevm/app-golang:${{guthub.ref_name}}
+          tags: filipevm/app-golang:${{github.ref_name}}
